@@ -25,7 +25,7 @@ manage the run and download results after completion.
 
 import os.path
 from inspect import cleandoc
-from shlex import quote as shquote
+from shlex import quote as shquote, split as shsplit
 from textwrap import dedent
 from .. import runner
 from ..argparse import add_extended_help_flags, MkDirectoryPath, SKIP_AUTO_DEFAULT_IN_HELP
@@ -36,6 +36,32 @@ from ..runner import aws_batch, docker, singularity
 from ..util import byte_quantity, split_image_name, warn
 from ..volume import NamedVolume
 from . import build
+
+
+# Default Snakemake arguments applied by `nextstrain run` when --snakemake is
+# not given.  Defined here (rather than inline in run() below) so that they can
+# both be applied at runtime and described in --snakemake's help text.  Several
+# *other* Snakemake arguments are always applied regardless of --snakemake
+# (e.g. --snakefile, --directory, --cores, the targets, etc.); see run() below.
+#
+# Note that --benchmark-extended is also applied by default, but only when
+# supported by the runtime image, so it's handled separately in run().
+SNAKEMAKE_DEFAULT_ARGS = [
+    # Useful to see what's going on; see also 08ffc925.
+    "--printshellcmds",
+
+    # In our experience,¹ it's rarely useful to fail on incomplete outputs
+    # (Snakemake's default behaviour) instead of automatically regenerating
+    # them.
+    #
+    # ¹ <https://discussion.nextstrain.org/t/snakemake-throwing-incompletefilesexception-when-using-forceall/1397/4>
+    "--rerun-incomplete",
+
+    # Pin down rerun triggers so they don't drift over time as Snakemake
+    # changes the defaults.  In the past, changes to this have been
+    # confusing/caused errors.
+    "--rerun-triggers", "code", "input", "mtime", "params", "software-env",
+]
 
 
 def register_parser(subparser):
@@ -196,6 +222,37 @@ def register_parser(subparser):
             """),
         action  = "append")
 
+    parser.add_argument(
+        "--snakemake",
+        metavar = "<args>",
+        help    = dedent(f"""\
+            Arguments to pass through, verbatim, to the underlying Snakemake
+            invocation that runs the workflow.  For example, ``--snakemake
+            '--dag'`` runs Snakemake with its ``--dag`` option.  Quote the
+            value (and escape as necessary) so that your shell doesn't try to
+            interpret the arguments itself.
+
+            Passing this option **overrides (clobbers)** the default set of
+            Snakemake arguments that ``nextstrain run`` otherwise applies, which
+            are::
+
+                {" ".join(SNAKEMAKE_DEFAULT_ARGS)}
+
+            (plus ``--benchmark-extended`` when supported by the runtime image).
+            If you want to keep some of these defaults, repeat them in your own
+            ``<args>``.
+
+            Note that several other Snakemake arguments are *always* applied,
+            regardless of this option, because they're essential to how
+            ``nextstrain run`` operates or are controlled by dedicated options:
+            the workflow's ``--snakefile`` and ``--directory``, ``--cores``
+            (see :option:`--cpus`), ``--resources`` (see :option:`--memory`),
+            ``--forceall`` (see :option:`--force`), and the requested
+            :option:`<target>`\\ s.
+
+            {SKIP_AUTO_DEFAULT_IN_HELP}
+            """))
+
     # Support --help and --help-all
     add_extended_help_flags(parser)
 
@@ -288,25 +345,25 @@ def run(opts):
     print(f"Running the {opts.workflow!r} workflow for pathogen {pathogen}")
 
     # Set up Snakemake invocation.
+    #
+    # When --snakemake is given, its (verbatim) arguments clobber our default
+    # set of Snakemake arguments (SNAKEMAKE_DEFAULT_ARGS, plus the conditional
+    # --benchmark-extended).  Everything below the user-overridable block is
+    # always applied, as it's essential to operation or controlled by dedicated
+    # options (--cpus, --memory, --force, targets, etc.).
+    if opts.snakemake is not None:
+        snakemake_default_args = shsplit(opts.snakemake)
+    else:
+        snakemake_default_args = [
+            *SNAKEMAKE_DEFAULT_ARGS,
+
+            # Useful to have additional information in benchmark files.
+            *(["--benchmark-extended"]
+                if build.supports_benchmark_extended(opts) else []),
+        ]
+
     opts.default_exec_args += [
-        # Useful to see what's going on; see also 08ffc925.
-        "--printshellcmds",
-
-        # Useful to have additional information in benchmark files.
-        *(["--benchmark-extended"]
-            if build.supports_benchmark_extended(opts) else []),
-
-        # In our experience,¹ it's rarely useful to fail on incomplete outputs
-        # (Snakemake's default behaviour) instead of automatically regenerating
-        # them.
-        #
-        # ¹ <https://discussion.nextstrain.org/t/snakemake-throwing-incompletefilesexception-when-using-forceall/1397/4>
-        "--rerun-incomplete",
-
-        # Pin down rerun triggers so they don't drift over time as Snakemake
-        # changes the defaults.  In the past, changes to this have been
-        # confusing/caused errors.
-        "--rerun-triggers", "code", "input", "mtime", "params", "software-env",
+        *snakemake_default_args,
 
         *(["--forceall"]
             if opts.force else []),

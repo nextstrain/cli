@@ -16,6 +16,15 @@ development source code and as such may not be routinely kept up to date.
 (v-next)=
 ## __NEXT__
 
+### Features
+
+* `nextstrain run` now supports a `--snakemake <args>` option for passing
+  arguments through, verbatim, to the underlying Snakemake invocation (e.g.
+  `--snakemake '--dag'`).  Providing this option overrides the default set of
+  Snakemake arguments that `nextstrain run` otherwise applies; those defaults
+  are listed in the option's `--help` output so they can be reproduced as
+  needed.
+
 
 (v11-0-0)=
 ## 11.0.0 (5 May 2026)

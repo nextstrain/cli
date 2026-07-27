@@ -156,6 +156,35 @@ options
 
 
 
+.. option:: --snakemake <args>
+
+    Arguments to pass through, verbatim, to the underlying Snakemake
+    invocation that runs the workflow.  For example, ``--snakemake
+    '--dag'`` runs Snakemake with its ``--dag`` option.  Quote the
+    value (and escape as necessary) so that your shell doesn't try to
+    interpret the arguments itself.
+
+    Passing this option **overrides (clobbers)** the default set of
+    Snakemake arguments that ``nextstrain run`` otherwise applies, which
+    are::
+
+        --printshellcmds --rerun-incomplete --rerun-triggers code input mtime params software-env
+
+    (plus ``--benchmark-extended`` when supported by the runtime image).
+    If you want to keep some of these defaults, repeat them in your own
+    ``<args>``.
+
+    Note that several other Snakemake arguments are *always* applied,
+    regardless of this option, because they're essential to how
+    ``nextstrain run`` operates or are controlled by dedicated options:
+    the workflow's ``--snakefile`` and ``--directory``, ``--cores``
+    (see :option:`--cpus`), ``--resources`` (see :option:`--memory`),
+    ``--forceall`` (see :option:`--force`), and the requested
+    :option:`<target>`\ s.
+
+
+
+
 .. option:: --help, -h
 
     Show a brief help message of common options and exit
