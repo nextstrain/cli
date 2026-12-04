@@ -89,6 +89,7 @@ import sys
 from functools import lru_cache
 from packaging.version import Version, InvalidVersion
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Iterable, List, Optional, cast
 from urllib.parse import urlsplit
 from .. import config
@@ -316,12 +317,6 @@ def test_setup() -> SetupTestResults:
             capture_output([
                 "singularity", "exec", *SINGULARITY_EXEC_ARGS(),
 
-                # XXX TODO: We should test --bind, as that's maybe most likely
-                # to be adminstratively disabled, but it's a bit more ceremony
-                # to arrange for a reliable dir to bind into the container.
-                # Putting it off for now…
-                #   -trs, 5 Jan 2023
-
                 # Use the official Busybox image, which is tiny, because
                 # the hello-world image doesn't have /bin/sh, which
                 # Singularity requires.
@@ -331,8 +326,27 @@ def test_setup() -> SetupTestResults:
                 ], extra_env = SINGULARITY_CONFIG_ENV)
         except:
             return False
-        else:
-            return True
+
+        # Mirror how run() invokes the image for `nextstrain build` to exercise
+        # both --bind (which may be administratively disabled) and the
+        # entrypoint's writes under HOME (/nextstrain).
+        if image_exists():
+            with TemporaryDirectory() as tmp:
+                try:
+                    capture_output([
+                        "singularity", "run", *SINGULARITY_EXEC_ARGS(),
+                        "--bind", "%s:%s:rw" % (Path(tmp).resolve(strict = True), "/nextstrain/build"),
+                        "--pwd", "/nextstrain/build",
+                        str(image_path()),
+                        "touch", "check-setup",
+                        ], extra_env = SINGULARITY_CONFIG_ENV)
+                except:
+                    return False
+
+                if not (Path(tmp) / "check-setup").exists():
+                    return False
+
+        return True
 
     yield ("singularity is installed",
             shutil.which("singularity") is not None)
