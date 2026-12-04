@@ -13,6 +13,11 @@ development source code and as such may not be routinely kept up to date.
 
 # __NEXT__
 
+## Improvements
+
+* `nextstrain check-setup singularity` now checks that the image can run with a
+  writable bind mount, as it's needed for `nextstrain build`.
+  ([docker-base#258](https://github.com/nextstrain/docker-base/issues/258))
 
 # 11.1.2 (26 October 2026)
 
