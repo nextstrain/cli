@@ -634,10 +634,22 @@ def split_image_name(name: str, implicit_latest: bool = True) -> Tuple[str, Opti
 
     >>> split_image_name("nextstrain/base:latest", implicit_latest = False)
     ('nextstrain/base', 'latest')
+
+    >>> split_image_name("localhost:5000/nextstrain/base:latest")
+    ('localhost:5000/nextstrain/base', 'latest')
+
+    >>> split_image_name("localhost:5000/nextstrain/base")
+    ('localhost:5000/nextstrain/base', 'latest')
+
+    >>> split_image_name("localhost:5000/nextstrain/base", implicit_latest = False)
+    ('localhost:5000/nextstrain/base', None)
     """
-    if ":" in name:
-        repository, tag = name.split(":", maxsplit = 2)
-    else:
+    # Split on the last colon, as the repository may contain a registry host and
+    # port (e.g. "localhost:5000/nextstrain/base").  A colon anywhere else, such
+    # as in the port, is not a tag separator.
+    repository, separator, tag = name.rpartition(":")
+
+    if not separator or "/" in tag:
         repository, tag = name, "latest" if implicit_latest else None
 
     return (repository, tag)
