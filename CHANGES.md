@@ -19,7 +19,8 @@ development source code and as such may not be routinely kept up to date.
   `localhost:5000/nextstrain/base:latest`, are now parsed instead of crashing
   with a `ValueError` in `split_image_name()`.  Affects commands taking
   `--image`: `build`, `run`, `view`, and `shell`.
-  ([#560](https://github.com/nextstrain/cli/issues/560))
+  ([#560](https://github.com/nextstrain/cli/issues/560),
+  [#565](https://github.com/nextstrain/cli/pull/565))
 
 
 # 11.1.2 (26 October 2026)
