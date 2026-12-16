@@ -27,7 +27,7 @@ import os.path
 from inspect import cleandoc
 from shlex import quote as shquote
 from textwrap import dedent
-from .. import runner
+from .. import console, runner
 from ..argparse import add_extended_help_flags, MkDirectoryPath, SKIP_AUTO_DEFAULT_IN_HELP
 from ..debug import DEBUGGING, debug
 from ..errors import UserError
@@ -133,6 +133,11 @@ def register_parser(subparser):
         help    = "Force a rerun of the whole workflow even if everything seems up-to-date.",
         action  = "store_true")
 
+    parser.add_argument(
+        "--dry-run",
+        help   = "Don't actually run the workflow, just show what would run",
+        action = "store_true")
+
     # XXX TODO: Consider if and how to share argument definitions with `build`?
     # Starting with copying for now, but the expectation is they should be
     # aligned as much as possible (at least where they overlap).
@@ -213,6 +218,7 @@ def register_parser(subparser):
     return parser
 
 
+@console.auto_dry_run_indicator()
 def run(opts):
     build.assert_overlay_volumes_support(opts)
 
@@ -310,6 +316,9 @@ def run(opts):
 
         *(["--forceall"]
             if opts.force else []),
+
+        *(["--dry-run"]
+            if opts.dry_run else []),
 
         # Explicitly use Snakemake's current working directory as the
         # workflow's workdir, overriding any "workdir:" directive the workflow
