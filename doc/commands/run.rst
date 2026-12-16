@@ -120,6 +120,10 @@ options
 
     Force a rerun of the whole workflow even if everything seems up-to-date.
 
+.. option:: --dry-run
+
+    Don't actually run the workflow, just show what would run
+
 .. option:: --cpus <count>
 
     Number of CPUs/cores/threads/jobs to utilize at once.  Limits containerized (Docker, AWS Batch) workflow runs to this amount.  Informs Snakemake's resource scheduler when applicable.  Informs the AWS Batch instance size selection.  By default, no constraints are placed on how many CPUs are used by a workflow run; workflow runs may use all that are available if they're able to.

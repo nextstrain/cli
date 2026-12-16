@@ -16,6 +16,11 @@ development source code and as such may not be routinely kept up to date.
 (v-next)=
 ## __NEXT__
 
+(v-next-improvements)=
+### Improvements
+
+* The `nextstrain run` command now supports a `--dry-run` mode.
+  ([#567](https://github.com/nextstrain/cli/pull/567))
 
 (v11-1-2)=
 ## 11.1.2 (26 October 2026)
