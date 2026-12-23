@@ -228,6 +228,7 @@ def register_arguments(parser) -> None:
 
 
 def run(opts, argv, working_volume = None, extra_env: Env = {}, cpus: int = None, memory: int = None) -> int:
+    assert_singularity_available()
     docker.assert_volumes_exist(opts.volumes)
 
     # We require docker:// qualified image names in this runtime internally,
@@ -276,6 +277,9 @@ def run(opts, argv, working_volume = None, extra_env: Env = {}, cpus: int = None
 
 
 def setup(dry_run: bool = False, force: bool = False) -> SetupStatus:
+    if not dry_run:
+        assert_singularity_available()
+
     if not setup_image(dry_run, force):
         return False
 
@@ -376,6 +380,8 @@ def update() -> UpdateStatus:
 
     Prunes old local Singularity image versions.
     """
+    assert_singularity_available()
+
     return _update()
 
 
@@ -562,6 +568,22 @@ def run_bash(script: str, image: str = DEFAULT_IMAGE) -> List[str]:
         "singularity", "run", *SINGULARITY_EXEC_ARGS(), image_path(image),
             "bash", "-c", script
     ])
+
+
+def assert_singularity_available() -> None:
+    """
+    Check that ``singularity`` is the executable we expect.
+
+    On some HPC systems, ``singularity`` is a placeholder to remind users to
+    load a module. It could still exit successfully, so we can't detect the
+    discrepancy with exit status.
+    """
+    if not singularity_version():
+        raise UserError("""
+            Unable to determine the version of Singularity.
+
+            Is it installed and, if necessary, its module loaded?
+            """)
 
 
 @lru_cache(maxsize = None)
