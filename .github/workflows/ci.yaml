@@ -162,6 +162,11 @@ jobs:
           echo "MACOSX_DEPLOYMENT_TARGET=10.13" | tee -a "$GITHUB_ENV"
           echo "SDKROOT=$(xcrun --sdk macosx --show-sdk-path)" | tee -a "$GITHUB_ENV"
 
+      # XXX TODO: Remove when unzip returns to Windows runners.
+      # <https://github.com/nextstrain/cli/issues/566>
+      - if: runner.os == 'Windows'
+        run: choco install unzip
+
       - run: |
           ./devel/pyoxidizer build \
             --release \
