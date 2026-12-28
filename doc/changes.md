@@ -23,6 +23,16 @@ development source code and as such may not be routinely kept up to date.
   writable bind mount, as it's needed for `nextstrain build`.
   ([docker-base#258](https://github.com/nextstrain/docker-base/issues/258))
 
+(v-next-bug-fixes)=
+### Bug fixes
+
+* Image names that include a registry host and port, such as
+  `localhost:5000/nextstrain/base:latest`, are now parsed instead of crashing
+  with a `ValueError` in `split_image_name()`.  Affects commands taking
+  `--image`: `build`, `run`, `view`, and `shell`.
+  ([#560](https://github.com/nextstrain/cli/issues/560),
+  [#565](https://github.com/nextstrain/cli/pull/565))
+
 (v11-1-2)=
 ## 11.1.2 (26 October 2026)
 
